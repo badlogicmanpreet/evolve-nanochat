@@ -1,8 +1,8 @@
-# EvolveQ Engine: Costing Document
+# Evolve Nanochat: Costing Document
 
 ## Executive Summary
 
-This document details the costs of running EvolveQ Engine evolution and compares them against the value generated. The key finding: **ROI ranges from 48x to 2,130x** depending on training budget scale.
+This document details the costs of running Evolve Nanochat evolution and compares them against the value generated. The key finding: **ROI ranges from 48x to 2,130x** depending on training budget scale.
 
 | Evolution | Runtime | API Cost | Compute Cost | Total Cost |
 |-----------|---------|----------|--------------|------------|
@@ -219,7 +219,7 @@ Enable prompt caching for repeated runs:
 
 ### vs. Senior ML Engineer
 
-| Item | EvolveQ (Annual) | ML Engineer |
+| Item | Evolve (Annual) | ML Engineer |
 |------|------------------|-------------|
 | Base cost | $15,000 | $400,000 |
 | Time to first result | Hours | Months |
@@ -229,12 +229,12 @@ Enable prompt caching for repeated runs:
 
 ### vs. AutoML Platforms
 
-| Platform | Monthly Cost | Features | EvolveQ Advantage |
+| Platform | Monthly Cost | Features | Evolve Advantage |
 |----------|--------------|----------|-------------------|
 | AWS SageMaker Autopilot | $500+ | Hyperparameters | Architecture + math |
 | Google Vertex AI | $400+ | Hyperparameters | Novel discoveries |
 | Azure AutoML | $450+ | Hyperparameters | Code output |
-| **EvolveQ** | **$200** | **Full architecture** | **16.32% improvement** |
+| **Evolve** | **$200** | **Full architecture** | **16.32% improvement** |
 
 ### vs. Manual Optimization
 
@@ -243,7 +243,7 @@ Enable prompt caching for repeated runs:
 | Junior Engineer (1 month) | 160 hrs | $15,000 | 0-1% improvement |
 | Senior Engineer (1 month) | 160 hrs | $35,000 | 1-3% improvement |
 | Research Team (1 quarter) | 2,000 hrs | $200,000 | 5-10% improvement |
-| **EvolveQ V2** | **0.5 hrs** | **$60** | **16.32% improvement** |
+| **Evolve V2** | **0.5 hrs** | **$60** | **16.32% improvement** |
 
 ---
 
@@ -253,7 +253,7 @@ Enable prompt caching for repeated runs:
 
 ```
 Training Budget:     $50,000
-EvolveQ Cost:        $60
+Evolve Cost:        $60
 V2 Improvement:      16.32%
 Savings:             $8,160
 ROI:                 136x
@@ -264,7 +264,7 @@ Net Benefit:         $8,100
 
 ```
 Training Budget:     $500,000
-EvolveQ Cost:        $60
+Evolve Cost:        $60
 V2 Improvement:      16.32%
 Savings:             $81,600
 ROI:                 1,360x
@@ -275,7 +275,7 @@ Net Benefit:         $81,540
 
 ```
 Training Budget:     $5,000,000
-EvolveQ Cost:        $60
+Evolve Cost:        $60
 V2 Improvement:      16.32%
 Savings:             $816,000
 ROI:                 13,600x
@@ -286,7 +286,7 @@ Net Benefit:         $815,940
 
 ```
 Training Budget:     $50,000,000
-EvolveQ Cost:        $60
+Evolve Cost:        $60
 V2 Improvement:      16.32%
 Savings:             $8,160,000
 ROI:                 136,000x
@@ -299,11 +299,11 @@ Net Benefit:         $8,159,940
 
 ### Per-Run Cost Report
 
-After each evolution, EvolveQ generates a cost report:
+After each evolution, Evolve generates a cost report:
 
 ```
 ============================================================
-EVOLVEQ COST REPORT
+EVOLVE COST REPORT
 ============================================================
 
 Evolution: nanochat-loss-v2
@@ -344,7 +344,7 @@ Value Generated (at $1M training budget):
 | **Time Investment** | 41 minutes |
 | **Improvement Achieved** | 16.32% |
 
-**Bottom Line**: For approximately $60 and 41 minutes, EvolveQ delivers improvements that would cost $200,000+ and months of senior engineer time to achieve manually.
+**Bottom Line**: For approximately $60 and 41 minutes, Evolve delivers improvements that would cost $200,000+ and months of senior engineer time to achieve manually.
 
 ---
 

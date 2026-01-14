@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EvolveQ Engine: Model Comparison Tool
+Evolve Nanochat: Model Comparison Tool
 
 Comprehensive comparison of original vs evolved models with:
 - Full training runs
@@ -295,7 +295,7 @@ def create_plots(original_results: Dict, evolved_results: Dict, output_dir: str)
             ax4.annotate(f'{diff_pct:+.1f}%', xy=(i, max(o, e)),
                         ha='center', va='bottom', fontsize=9, color=color, fontweight='bold')
 
-        plt.suptitle('EvolveQ Engine: Original vs Evolved GPT Comparison', fontsize=14, fontweight='bold')
+        plt.suptitle('Evolve Nanochat: Original vs Evolved GPT Comparison', fontsize=14, fontweight='bold')
 
         plot_path = os.path.join(output_dir, 'comparison_plot.png')
         plt.savefig(plot_path, dpi=150, bbox_inches='tight')
@@ -395,7 +395,7 @@ def main():
     os.makedirs(args.output, exist_ok=True)
 
     print("=" * 70)
-    print("EVOLVEQ ENGINE: COMPREHENSIVE MODEL COMPARISON")
+    print("EVOLVE ENGINE: COMPREHENSIVE MODEL COMPARISON")
     print("=" * 70)
     print(f"\nConfiguration:")
     print(f"  Training steps: {config.training_steps}")
@@ -423,7 +423,7 @@ def main():
 
     # Train both models
     orig_results = train_model(orig_model, data, config, "Original GPT (Karpathy)")
-    evol_results = train_model(evol_model, data, config, "Evolved GPT (EvolveQ)")
+    evol_results = train_model(evol_model, data, config, "Evolved GPT (Evolve)")
 
     # Results comparison
     print("\n" + "=" * 70)

@@ -1,8 +1,8 @@
-# EvolveQ Engine: Business Value Document
+# Evolve Nanochat: Business Value Document
 
 ## Executive Summary
 
-EvolveQ Engine is an AI-powered code optimization platform that automatically improves machine learning model architectures to reduce training costs and improve model quality. Using evolutionary algorithms guided by large language models, it discovers mathematical improvements that human engineers might miss.
+Evolve Nanochat is an AI-powered code optimization platform that automatically improves machine learning model architectures to reduce training costs and improve model quality. Using evolutionary algorithms guided by large language models, it discovers mathematical improvements that human engineers might miss.
 
 **Key Results**:
 | Version | Loss Improvement | Throughput | Savings per $1M Run |
@@ -38,7 +38,7 @@ Training large language models is expensive:
 
 ## Solution: Automated Architecture Evolution
 
-EvolveQ Engine automates the discovery of mathematical improvements to ML models:
+Evolve Nanochat automates the discovery of mathematical improvements to ML models:
 
 ```
 Input: Any ML codebase (PyTorch, TensorFlow, JAX)
@@ -146,7 +146,7 @@ The V2 evolution discovered cutting-edge and novel techniques:
 
 ### vs. Manual Optimization
 
-| Aspect | Manual | EvolveQ V2 |
+| Aspect | Manual | Evolve V2 |
 |--------|--------|------------|
 | Time to improvement | Weeks-months | 29 minutes |
 | Engineer cost | $50K-100K per project | API costs (~$100) |
@@ -156,7 +156,7 @@ The V2 evolution discovered cutting-edge and novel techniques:
 
 ### vs. AutoML Tools
 
-| Aspect | Traditional AutoML | EvolveQ V2 |
+| Aspect | Traditional AutoML | Evolve V2 |
 |--------|-------------------|------------|
 | Search space | Hyperparameters only | Architecture + math + research |
 | Interpretability | Black box | Documented mathematical changes |
@@ -166,7 +166,7 @@ The V2 evolution discovered cutting-edge and novel techniques:
 
 ### vs. Hiring Senior ML Engineers
 
-| Aspect | Hiring | EvolveQ V2 |
+| Aspect | Hiring | Evolve V2 |
 |--------|--------|------------|
 | Cost | $300K-500K/year | $10K/year |
 | Time to results | Months | Hours |

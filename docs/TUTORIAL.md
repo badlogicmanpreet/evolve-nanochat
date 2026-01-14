@@ -1,6 +1,6 @@
 # Complete Tutorial: Evolving Karpathy's nanochat GPT
 
-This tutorial documents the complete process of using EvolveQ Engine to evolve Andrej Karpathy's nanochat GPT model to achieve lower training loss.
+This tutorial documents the complete process of using Evolve Nanochat to evolve Andrej Karpathy's nanochat GPT model to achieve lower training loss.
 
 ## Table of Contents
 
@@ -47,8 +47,8 @@ Evolve Karpathy's nanochat GPT implementation to minimize training loss while ma
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/evolveq-engine
-cd evolveq-engine
+git clone https://github.com/your-org/evolve-nanochat
+cd evolve-nanochat
 
 # Install dependencies
 pip install torch pyyaml dacite anthropic matplotlib
@@ -60,7 +60,7 @@ export ANTHROPIC_API_KEY=your-key-here
 ### Project Structure
 
 ```
-evolveq-engine/
+evolve-nanochat/
 ├── lib/openevolve/              # Evolution engine (AlphaEvolve implementation)
 ├── src/
 │   ├── evaluators/              # Custom evaluators
@@ -512,8 +512,8 @@ late            2250-3000       5.3923       4.5401      +15.80%
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/your-org/evolveq-engine
-cd evolveq-engine
+git clone https://github.com/your-org/evolve-nanochat
+cd evolve-nanochat
 
 # 2. Install dependencies
 pip install torch pyyaml dacite anthropic matplotlib

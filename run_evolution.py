@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EvolveQ Engine - Code Evolution Runner
+Evolve Nanochat - Code Evolution Runner
 
 Orchestrates evolutionary code transformation using OpenEvolve.
 Supports evolving any codebase with custom evaluators.
@@ -252,7 +252,7 @@ def run_full_evolution(target: dict, iterations: int = None) -> None:
     output_dir = PROJECT_ROOT / target["output"]
 
     print("\n" + "=" * 60)
-    print(f"EvolveQ Engine: {target['name']}")
+    print(f"Evolve Nanochat: {target['name']}")
     print("=" * 60)
     print(f"\nTarget: {target['description']}")
     print(f"Configuration: {config_path}")
@@ -318,7 +318,7 @@ def generate_report(target: dict, output_dir: Path, best_program: str,
     """Generate a transformation report"""
     report_path = output_dir / "evolution_report.md"
 
-    report = f"""# EvolveQ Engine: Evolution Report
+    report = f"""# Evolve Nanochat: Evolution Report
 
 ## Target: {target['name']}
 
@@ -383,7 +383,7 @@ def list_targets():
 
 def main():
     parser = argparse.ArgumentParser(
-        description="EvolveQ Engine - Evolutionary Code Transformation",
+        description="Evolve Nanochat - Evolutionary Code Transformation",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:

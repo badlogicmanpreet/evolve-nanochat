@@ -1,4 +1,4 @@
-# EvolveQ Engine: Evolution Report
+# Evolve Nanochat: Evolution Report
 
 ## Target: Nanochat GPT Loss V4 (Cutting-Edge)
 
@@ -163,6 +163,6 @@ class MLP(nn.Module):
 
 ## Files
 
-- Best Program: `/Users/manpreet/git/evolveq-engine/output/nanochat-loss-v4/best_evolved.py`
+- Best Program: `/Users/manpreet/git/evolve-nanochat/output/nanochat-loss-v4/best_evolved.py`
 - Configuration: `config/nanochat-loss-v4.yaml`
 - Evaluator: `src/evaluators/nanochat_loss_evaluator_v4.py`

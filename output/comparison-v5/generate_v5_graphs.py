@@ -99,7 +99,7 @@ for bars in [bars1, bars2]:
                     fontsize=9)
 
 plt.tight_layout()
-plt.savefig('/Users/manpreet/git/evolveq-engine/output/comparison-v5/v5_comparison_plot.png', dpi=150, bbox_inches='tight')
+plt.savefig('/Users/manpreet/git/evolve-nanochat/output/comparison-v5/v5_comparison_plot.png', dpi=150, bbox_inches='tight')
 print("Saved: v5_comparison_plot.png")
 
 # Create second figure: Full training loss trajectory
@@ -132,7 +132,7 @@ ax.annotate('Val: 5.545 -> 5.619\n(+1.3%)', xy=(700, 5.59), fontsize=10, color='
             bbox=dict(boxstyle='round', facecolor='lightcoral', alpha=0.8))
 
 plt.tight_layout()
-plt.savefig('/Users/manpreet/git/evolveq-engine/output/comparison-v5/v5_overfitting_analysis.png', dpi=150, bbox_inches='tight')
+plt.savefig('/Users/manpreet/git/evolve-nanochat/output/comparison-v5/v5_overfitting_analysis.png', dpi=150, bbox_inches='tight')
 print("Saved: v5_overfitting_analysis.png")
 
 # Create third figure: Summary table as image
@@ -166,7 +166,7 @@ for j in range(len(table_data[0])):
 
 ax.set_title('Evolution Results Summary\n(Negative Loss = Better, Positive = Worse)', fontsize=14, pad=20)
 plt.tight_layout()
-plt.savefig('/Users/manpreet/git/evolveq-engine/output/comparison-v5/v5_summary_table.png', dpi=150, bbox_inches='tight')
+plt.savefig('/Users/manpreet/git/evolve-nanochat/output/comparison-v5/v5_summary_table.png', dpi=150, bbox_inches='tight')
 print("Saved: v5_summary_table.png")
 
 print("\nV5 Evolution Summary:")
