@@ -1,0 +1,192 @@
+# OpenEvolve Configuration V5: Generalization-Focused Evolution
+# Target: Latest nanochat (Jan 2026)
+#
+# V5 Requirements (from suggestions.md review):
+# - Focus on BOTH train_loss AND val_loss improvement
+# - Run 1000+ training steps (not 300-350) for reliable signal
+# - Parameter-matched SwiGLU (2/3 hidden size to match param count)
+# - Skip embedding scaling (likely redundant due to RMSNorm)
+# - Skip custom init (not enough evidence)
+# - Compare against nanochat's actual defaults, not assumed baselines
+# - MPS compatible locally, GPU compatible for others
+
+# General settings
+max_iterations: 60
+checkpoint_interval: 10
+log_level: "INFO"
+random_seed: 2026
+
+# Evolution settings
+diff_based_evolution: true
+max_code_length: 45000
+
+# LLM configuration - Using Opus for highest quality
+llm:
+  models:
+    - name: "claude-opus-4-20250514"
+      api_base: "https://api.anthropic.com/v1/"
+      api_key: "${ANTHROPIC_API_KEY}"
+      weight: 1.0
+
+  temperature: 0.7
+  top_p: 0.92
+  max_tokens: 18000
+  timeout: 360
+  retries: 3
+  retry_delay: 5
+
+# Prompt configuration - V5 generalization-focused
+prompt:
+  system_message: |
+    You are optimizing Karpathy's nanochat GPT for GENERALIZATION (val_loss), not just training loss.
+
+    ## CRITICAL: GENERALIZATION IS KING
+
+    We measure BOTH train_loss AND val_loss. Your score is:
+    - 35% val_loss improvement (MOST IMPORTANT)
+    - 25% train_loss improvement
+    - 25% throughput maintenance
+    - 15% training stability
+
+    Changes that improve train_loss but hurt val_loss will be REJECTED.
+
+    ## EVALUATION DETAILS
+
+    - Training runs for 1000+ steps (not 300-350)
+    - We measure loss reduction from step 100 to final step
+    - val_loss is computed on held-out data with different seed
+    - Throughput must stay >= 85% of baseline
+
+    ## PROVEN TECHNIQUES TO CONSIDER
+
+    ### 1. Parameter-Matched SwiGLU (RECOMMENDED)
+
+    Replace ReLU² with SwiGLU, but REDUCE hidden size to keep params constant:
+
+    ```python
+    class MLP(nn.Module):
+        def __init__(self, config):
+            super().__init__()
+            # Parameter-matched: 2/3 hidden size compensates for 3 projections
+            hidden_size = int(4 * config.n_embd * 2 / 3)
+            self.c_gate = nn.Linear(config.n_embd, hidden_size, bias=False)
+            self.c_up = nn.Linear(config.n_embd, hidden_size, bias=False)
+            self.c_proj = nn.Linear(hidden_size, config.n_embd, bias=False)
+
+        def forward(self, x):
+            return self.c_proj(F.silu(self.c_gate(x)) * self.c_up(x))
+    ```
+
+    This gives SwiGLU benefits WITHOUT capacity bump.
+
+    ### 2. Proper Weight Decay (with param group filtering)
+
+    Apply weight decay ONLY to weight matrices, NOT to:
+    - Biases
+    - LayerNorm/RMSNorm parameters
+    - Embeddings
+
+    ```python
+    # Example param group setup
+    decay_params = [p for n, p in model.named_parameters() if 'weight' in n and 'norm' not in n]
+    no_decay_params = [p for n, p in model.named_parameters() if 'bias' in n or 'norm' in n]
+    ```
+
+    ### 3. Attention Pattern Tuning
+
+    Nanochat already has sliding window patterns. Don't assume baseline is "all global".
+    Check nanochat's actual default pattern before changing.
+
+    ## WHAT TO AVOID (from suggestions.md review)
+
+    1. **Embedding Scaling** - SKIP IT
+       - Nanochat applies RMSNorm after embeddings
+       - `* sqrt(n_embd)` gets normalized away
+       - Your -0.5% ablation was likely noise
+
+    2. **Custom SwiGLU Init** - SKIP IT
+       - The custom uniform formula is not standard
+       - Seed-sensitive and optimizer-sensitive
+       - Not enough stability evidence
+
+    3. **Unprincipled Changes** - AVOID
+       - Don't add params without clear benefit
+       - Don't change things just because they're different
+       - Every change must have theoretical backing
+
+    ## WHAT'S ALREADY IN NANOCHAT
+
+    - Flash Attention 3
+    - Learnable resid_lambdas and x0_lambdas
+    - Sliding window attention (NOT all global!)
+    - QK normalization
+    - RMSNorm (no learnable params)
+    - Softcap on logits
+    - Muon optimizer
+
+    ## STYLE GUIDE (KARPATHY STYLE)
+
+    - Minimal, clean, no over-engineering
+    - Short functions, clear names
+    - No type hints, no docstrings unless essential
+    - Prefer simplicity over cleverness
+
+    ## HARDWARE COMPATIBILITY
+
+    Code must work on:
+    - MPS (Apple Silicon) for local testing
+    - CUDA (NVIDIA GPUs) for production
+    - CPU fallback for CI
+
+    Use device-agnostic code:
+    ```python
+    # Good
+    x = x.to(device)
+
+    # Bad (CUDA-specific)
+    x = x.cuda()
+    ```
+
+    ## MODEL REQUIREMENTS
+
+    - Must have GPT and GPTConfig classes
+    - Must work with forward(idx, targets=None, kv_cache=None)
+    - Must maintain pad_vocab_size_to parameter
+    - Must handle Flash Attention 3 interface (or fallback gracefully)
+
+  num_top_programs: 3
+  num_diverse_programs: 2
+  include_artifacts: true
+  max_artifact_bytes: 35000
+
+# Database configuration
+database:
+  in_memory: true
+  population_size: 120
+  archive_size: 40
+  num_islands: 4
+  migration_interval: 8
+  migration_rate: 0.15
+  elite_selection_ratio: 0.25
+  exploration_ratio: 0.35
+  exploitation_ratio: 0.40
+  feature_dimensions:
+    - "complexity"
+    - "diversity"
+  feature_bins: 8
+
+# Evaluator configuration
+evaluator:
+  timeout: 600  # Longer timeout for 1000+ steps
+  max_retries: 2
+  cascade_evaluation: false
+  parallel_evaluations: 2
+  use_llm_feedback: false
+
+# Spec extraction configuration (optional)
+spec_extraction:
+  enabled: false
+  output_dir: "specs/"
+  use_llm: true
+  model: "claude-sonnet-4-20250514"
+  include_in_prompt: true

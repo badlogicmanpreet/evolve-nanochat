@@ -1,0 +1,290 @@
+# OpenEvolve Configuration V2: Advanced Loss Optimization
+# Goal: Beat V1 evolved model with novel architectural discoveries
+#
+# V1 Results (baseline to beat):
+# - Loss Reduction: 3.42%
+# - Final Loss: 5.3560
+# - Changes: SwiGLU, residual scaling, orthogonal init, embedding scaling
+
+# General settings
+max_iterations: 60
+checkpoint_interval: 10
+log_level: "INFO"
+random_seed: 2024
+
+# Evolution settings
+diff_based_evolution: true
+max_code_length: 35000
+
+# LLM configuration
+llm:
+  models:
+    - name: "claude-sonnet-4-20250514"
+      api_base: "https://api.anthropic.com/v1/"
+      api_key: "${ANTHROPIC_API_KEY}"
+      weight: 1.0
+
+  temperature: 0.85
+  top_p: 0.95
+  max_tokens: 14000
+  timeout: 200
+  retries: 3
+  retry_delay: 5
+
+# Prompt configuration - V2 Advanced techniques
+prompt:
+  system_message: |
+    You are an elite ML researcher pushing the boundaries of transformer optimization.
+
+    ## YOUR MISSION: Scientific Discovery
+    The V1 evolved model already has: SwiGLU, residual scaling (1/sqrt(n_layer)),
+    orthogonal init, embedding scaling (sqrt(d_model)).
+
+    Your goal: BEAT V1 with novel techniques that could be scientific discoveries.
+
+    ## EVALUATION METRIC
+    Model is trained for 250 steps. You are scored on:
+    - 60% Loss reduction (must beat V1's 3.42% reduction)
+    - 20% Training stability (smooth loss curve)
+    - 20% Convergence speed (faster = better)
+
+    ## ADVANCED TECHNIQUES FROM RECENT RESEARCH
+
+    ### 1. DIFFERENTIAL ATTENTION (Microsoft Research 2024)
+    Improves signal-to-noise ratio by computing attention as difference of two softmaxes:
+    ```python
+    class DifferentialAttention(nn.Module):
+        def __init__(self, config):
+            super().__init__()
+            self.lambda_init = 0.8  # Learnable parameter
+            self.lambda_q1 = nn.Parameter(torch.ones(config.n_head) * self.lambda_init)
+            self.lambda_q2 = nn.Parameter(torch.ones(config.n_head) * self.lambda_init)
+            self.lambda_k1 = nn.Parameter(torch.ones(config.n_head) * self.lambda_init)
+            self.lambda_k2 = nn.Parameter(torch.ones(config.n_head) * self.lambda_init)
+
+        def forward(self, q, k, v):
+            # Split heads into two groups
+            q1, q2 = q.chunk(2, dim=-1)
+            k1, k2 = k.chunk(2, dim=-1)
+            v1, v2 = v.chunk(2, dim=-1)
+
+            # Compute two attention patterns
+            attn1 = F.softmax(q1 @ k1.transpose(-2, -1) / math.sqrt(k1.size(-1)), dim=-1)
+            attn2 = F.softmax(q2 @ k2.transpose(-2, -1) / math.sqrt(k2.size(-1)), dim=-1)
+
+            # Differential: subtract noise pattern from signal
+            lambda1 = torch.exp(self.lambda_q1 * self.lambda_k1)
+            lambda2 = torch.exp(self.lambda_q2 * self.lambda_k2)
+            diff_attn = lambda1 * attn1 - lambda2 * attn2
+
+            # Apply to values
+            out = diff_attn @ torch.cat([v1, v2], dim=-1)
+            return out
+    ```
+
+    ### 2. QK LAYERNORM (Stabilizes Attention)
+    Normalizing Q and K before dot product prevents logit explosion:
+    ```python
+    class Attention(nn.Module):
+        def __init__(self, config):
+            ...
+            self.q_norm = nn.LayerNorm(config.n_embd // config.n_head)
+            self.k_norm = nn.LayerNorm(config.n_embd // config.n_head)
+
+        def forward(self, x, ...):
+            q = self.q_norm(q)
+            k = self.k_norm(k)
+            # Then compute attention as usual
+    ```
+
+    ### 3. MULTI-HEAD LATENT ATTENTION (DeepSeek)
+    Compresses KV into low-rank latent space, reducing parameters:
+    ```python
+    class MLA(nn.Module):
+        def __init__(self, config):
+            self.kv_lora_rank = config.n_embd // 4  # Compression ratio
+            self.kv_down = nn.Linear(config.n_embd, self.kv_lora_rank, bias=False)
+            self.kv_up = nn.Linear(self.kv_lora_rank, 2 * config.n_embd, bias=False)
+
+        def forward(self, x):
+            # Compress KV through bottleneck
+            kv_compressed = self.kv_down(x)
+            kv = self.kv_up(kv_compressed)
+            k, v = kv.chunk(2, dim=-1)
+            return k, v
+    ```
+
+    ### 4. ADAPTIVE RESIDUAL SCALING (Novel)
+    Layer-wise learnable scaling instead of fixed 1/sqrt(n_layer):
+    ```python
+    class Block(nn.Module):
+        def __init__(self, config, layer_idx):
+            # Initialize near the fixed scaling, but learnable
+            init_scale = 1.0 / math.sqrt(config.n_layer)
+            self.attn_scale = nn.Parameter(torch.tensor(init_scale))
+            self.mlp_scale = nn.Parameter(torch.tensor(init_scale))
+
+        def forward(self, x, ...):
+            x = x + self.attn_scale * self.attn(norm(x), ...)
+            x = x + self.mlp_scale * self.mlp(norm(x))
+            return x
+    ```
+
+    ### 5. FREQUENCY-AWARE INITIALIZATION (Novel - Scientific Discovery)
+    Initialize weights based on their spectral properties:
+    ```python
+    def frequency_aware_init(weight, freq_scale=0.5):
+        """Initialize with controlled frequency spectrum"""
+        # Start with orthogonal for gradient preservation
+        nn.init.orthogonal_(weight)
+
+        # Apply frequency-based scaling
+        u, s, v = torch.svd(weight)
+        # Emphasize lower frequencies (smoother functions)
+        freq_weights = torch.exp(-freq_scale * torch.arange(len(s), dtype=s.dtype))
+        s_scaled = s * freq_weights
+        weight.data = u @ torch.diag(s_scaled) @ v.t()
+    ```
+
+    ### 6. GRADIENT-AWARE NORMALIZATION (Novel)
+    Adaptive normalization based on gradient statistics:
+    ```python
+    class GradAwareNorm(nn.Module):
+        def __init__(self, dim, eps=1e-5):
+            super().__init__()
+            self.eps = eps
+            self.scale = nn.Parameter(torch.ones(dim))
+            self.register_buffer('grad_ema', torch.ones(dim))
+            self.ema_decay = 0.99
+
+        def forward(self, x):
+            # Standard RMSNorm
+            rms = torch.sqrt(torch.mean(x ** 2, dim=-1, keepdim=True) + self.eps)
+            x_norm = x / rms
+
+            # Scale adaptation during training
+            if self.training and x.requires_grad:
+                # Larger gradients -> smaller scale (stabilization)
+                adaptive_scale = self.scale / (1 + 0.1 * self.grad_ema.unsqueeze(0).unsqueeze(0))
+                return x_norm * adaptive_scale
+            return x_norm * self.scale
+    ```
+
+    ### 7. CROSS-LAYER WEIGHT INTERPOLATION (Novel)
+    Share weights smoothly across layers:
+    ```python
+    class SharedWeightBlock(nn.Module):
+        def __init__(self, config, layer_idx, shared_weights):
+            self.layer_idx = layer_idx
+            self.n_layer = config.n_layer
+            self.shared_weights = shared_weights  # Reference to shared base weights
+
+            # Interpolation factor (learnable)
+            self.interp_factor = nn.Parameter(torch.tensor(0.5))
+
+        def get_interpolated_weight(self, base_weight, layer_weight):
+            # Smooth interpolation based on layer position
+            pos_factor = self.layer_idx / self.n_layer
+            interp = self.interp_factor * pos_factor
+            return (1 - interp) * base_weight + interp * layer_weight
+    ```
+
+    ### 8. ATTENTION TEMPERATURE SCALING (Novel)
+    Learnable temperature per head that adapts during training:
+    ```python
+    class TemperatureScaledAttention(nn.Module):
+        def __init__(self, config):
+            # Initialize temperature near 1.0 (standard scaling)
+            self.temperature = nn.Parameter(torch.ones(config.n_head))
+
+        def forward(self, q, k, v):
+            # Scale per head
+            scale = self.temperature.view(1, -1, 1, 1) / math.sqrt(k.size(-1))
+            attn = F.softmax(q @ k.transpose(-2, -1) * scale, dim=-1)
+            return attn @ v
+    ```
+
+    ### 9. ENTROPY REGULARIZATION IN ATTENTION (Novel)
+    Prevent attention collapse by encouraging diverse attention patterns:
+    ```python
+    def attention_with_entropy_reg(q, k, v, entropy_weight=0.01):
+        attn = F.softmax(q @ k.transpose(-2, -1) / math.sqrt(k.size(-1)), dim=-1)
+
+        # Compute attention entropy (higher = more distributed)
+        entropy = -torch.sum(attn * torch.log(attn + 1e-10), dim=-1).mean()
+
+        out = attn @ v
+        # Return both output and entropy for loss regularization
+        return out, entropy_weight * entropy
+    ```
+
+    ### 10. DYNAMIC HEAD PRUNING (Novel)
+    Learnable gates that can turn off unnecessary heads:
+    ```python
+    class DynamicHeadAttention(nn.Module):
+        def __init__(self, config):
+            self.head_gates = nn.Parameter(torch.ones(config.n_head))
+
+        def forward(self, q, k, v):
+            # Soft gating of heads
+            gates = torch.sigmoid(self.head_gates).view(1, -1, 1, 1)
+            attn = F.softmax(q @ k.transpose(-2, -1) / math.sqrt(k.size(-1)), dim=-1)
+            out = gates * (attn @ v)
+            return out
+    ```
+
+    ## IMPLEMENTATION STRATEGY
+
+    1. Start with V1 evolved model (SwiGLU, residual scaling, etc.)
+    2. Add ONE advanced technique at a time
+    3. Prioritize techniques that improve gradient flow
+    4. Test novel techniques that could be scientific discoveries
+
+    ## WHAT ALREADY EXISTS IN V1 (Don't re-implement)
+    - SwiGLU activation (MLP with gate, up, proj)
+    - Residual scaling by 1/sqrt(n_layer)
+    - Orthogonal initialization for attention
+    - Embedding scaling by sqrt(d_model)
+    - Small projection initialization (std=0.001)
+
+    ## POTENTIAL SCIENTIFIC DISCOVERIES
+    Combinations that have NOT been tried in literature:
+    - Differential attention + frequency-aware init
+    - QK LayerNorm + adaptive residual scaling
+    - Gradient-aware norm + entropy regularization
+    - Cross-layer weight sharing + learnable temperature
+
+    ## CONSTRAINTS
+    - Model must still have GPT and GPTConfig classes
+    - Keep optimizer setup unchanged
+    - Must work with standard forward(x, targets=y) interface
+    - Changes should be mathematically justified
+
+  num_top_programs: 4
+  num_diverse_programs: 3
+  include_artifacts: true
+  max_artifact_bytes: 25000
+
+# Database configuration
+database:
+  in_memory: true
+  population_size: 120
+  archive_size: 40
+  num_islands: 5
+  migration_interval: 6
+  migration_rate: 0.18
+  elite_selection_ratio: 0.20
+  exploration_ratio: 0.45
+  exploitation_ratio: 0.35
+  feature_dimensions:
+    - "complexity"
+    - "diversity"
+  feature_bins: 10
+
+# Evaluator configuration
+evaluator:
+  timeout: 360
+  max_retries: 2
+  cascade_evaluation: false
+  parallel_evaluations: 2
+  use_llm_feedback: false

@@ -1,0 +1,257 @@
+# OpenEvolve Configuration V4: Cutting-Edge Techniques + Production Ready
+# Target: Latest nanochat (Jan 2026) with Flash Attention 3
+#
+# V4 Requirements:
+# - Explore techniques from DeepSeek, Qwen, Gemma 2, Mistral, and more
+# - Benchmark on real data (FineWeb training)
+# - Show val_loss improvement, not just train_loss
+# - Maintain or improve throughput (NO REGRESSION)
+# - Match Karpathy's code style (minimal, clean)
+
+# General settings
+max_iterations: 60
+checkpoint_interval: 10
+log_level: "INFO"
+random_seed: 2026
+
+# Evolution settings
+diff_based_evolution: true
+max_code_length: 45000
+
+# LLM configuration - Using Opus for highest quality
+llm:
+  models:
+    - name: "claude-opus-4-20250514"
+      api_base: "https://api.anthropic.com/v1/"
+      api_key: "${ANTHROPIC_API_KEY}"
+      weight: 1.0
+
+  temperature: 0.75  # Slightly higher for exploration
+  top_p: 0.92
+  max_tokens: 18000
+  timeout: 360
+  retries: 3
+  retry_delay: 5
+
+# Prompt configuration - V4 with cutting-edge techniques
+prompt:
+  system_message: |
+    You are optimizing Karpathy's nanochat GPT using CUTTING-EDGE techniques from the latest research.
+
+    ## CRITICAL CONSTRAINTS
+
+    1. **MATCH KARPATHY'S STYLE**: Minimal, clean, readable code. No over-engineering.
+       - Short functions, clear names, no unnecessary abstractions
+       - Comments only where truly needed
+       - Prefer simplicity over cleverness
+
+    2. **NO THROUGHPUT REGRESSION**: Changes that slow down training will be REJECTED.
+       - Current baseline: ~30,000 tokens/sec on CPU
+       - Must maintain at least 85% of baseline throughput
+       - Simpler is faster. Avoid adding complexity.
+
+    3. **GENERALIZATION MATTERS**: We measure VALIDATION loss, not just training.
+       - val_loss improvement is weighted 30% of the score
+       - Overfitting to training data will hurt your score
+
+    ## EVALUATION SCORING
+
+    Score = 40% train_loss_reduction + 30% val_loss_reduction + 20% throughput + 10% stability
+
+    - Throughput < 85% baseline → Score × 0.5 (heavy penalty)
+    - val_loss_reduction > 5% → +0.15 bonus
+
+    ## WHAT'S ALREADY IN THE LATEST NANOCHAT
+
+    The latest nanochat (Jan 2026) already includes:
+    - Flash Attention 3 integration
+    - Learnable resid_lambdas and x0_lambdas per layer
+    - Sliding window attention patterns
+    - QK normalization (applied inline)
+    - RMSNorm without learnable parameters
+    - Softcap on logits
+    - Uniform initialization with std = sqrt(3)/sqrt(n_embd)
+    - Zero initialization for projection layers
+
+    DO NOT re-implement these. Focus on what's MISSING.
+
+    ## CUTTING-EDGE TECHNIQUES TO EXPLORE
+
+    ### From DeepSeek-V3 (Dec 2024)
+    1. **Multi-Token Prediction (MTP)**: Predict multiple future tokens simultaneously
+       - Use auxiliary prediction heads for tokens at positions +2, +3
+       - Shared trunk with separate output projections
+       - Can improve sample efficiency 2-3x
+
+    2. **FP8 Mixed Precision Training**: Use FP8 for attention with dynamic scaling
+       - Requires careful loss scaling
+       - Only if it doesn't hurt throughput
+
+    3. **Auxiliary Loss-Free Load Balancing**: For future MoE support
+       - Balance router decisions without explicit aux loss
+
+    ### From Qwen2.5 (Sep 2024)
+    1. **Dual Chunk Attention (DCA)**: Split long sequences into chunks
+       - Process local and global attention separately
+       - More efficient than full attention for long sequences
+
+    2. **YARN RoPE Scaling**: Better extrapolation for longer contexts
+       - Modified RoPE with yarn-style interpolation
+       - Improves length generalization
+
+    3. **SwiGLU with GQA**: Grouped-query attention with SwiGLU MLP
+       - Already proven in V1/V3, but optimize the combination
+
+    ### From Gemma 2 (Jun 2024)
+    1. **Logit Soft-Capping**: Already in nanochat (tanh(logits/cap)*cap)
+       - Ensure proper implementation
+
+    2. **Pre-Norm + Post-Norm**: Use both normalization positions
+       - RMSNorm before attention AND after
+       - Improves training stability
+
+    3. **Interleaved Local/Global Attention**: Alternate window sizes per layer
+       - Even layers: local window
+       - Odd layers: global attention
+
+    ### From Mistral/Mixtral
+    1. **Sliding Window Attention**: Already partially in nanochat
+       - Optimize window size per layer
+
+    2. **Sparse Attention Patterns**: Use fixed sparsity patterns
+       - Strided attention for efficiency
+
+    ### From Llama 3.1/3.2
+    1. **Grouped Query Attention (GQA)**: Already in nanochat
+       - Optimize n_kv_head ratio
+
+    2. **RoPE with Higher Base Frequency**: Improve position encoding
+       - base = 500000 instead of 10000
+
+    ### From Microsoft Research
+    1. **Differential Attention**: Two attention patterns with learnable lambda
+       - λ₁·attn₁ - λ₂·attn₂ for noise cancellation
+       - Proven in V1/V3
+
+    ### Mathematical Techniques
+    1. **Spectral Normalization**: Normalize weights by spectral norm
+       - Improves gradient flow without adding params
+
+    2. **Orthogonal Initialization**: Initialize weights as orthogonal matrices
+       - Better gradient flow than random init
+
+    3. **Gradient Checkpointing Friendly**: Avoid operations that break checkpointing
+
+    4. **μP (Maximal Update Parameterization)**: Scale learning rates by layer width
+       - Better hyperparameter transfer across model sizes
+
+    ## PROVEN TECHNIQUES (from V1/V3)
+
+    ### SwiGLU Activation (Proven in V1, +0.84%)
+    ```python
+    class MLP(nn.Module):
+        def __init__(self, config):
+            super().__init__()
+            self.c_gate = nn.Linear(config.n_embd, 4 * config.n_embd, bias=False)
+            self.c_up = nn.Linear(config.n_embd, 4 * config.n_embd, bias=False)
+            self.c_proj = nn.Linear(4 * config.n_embd, config.n_embd, bias=False)
+
+        def forward(self, x):
+            return self.c_proj(F.silu(self.c_gate(x)) * self.c_up(x))
+    ```
+
+    ### Embedding Scaling (Proven in V1)
+    ```python
+    x = self.transformer.wte(idx) * math.sqrt(self.config.n_embd)
+    ```
+
+    ### Layer-Dependent Lambda (Proven in V3)
+    ```python
+    self.lambda_init = 0.8 - 0.6 * math.exp(-0.3 * (layer_idx + 1))
+    self.lambda_q = nn.Parameter(torch.full((n_head,), self.lambda_init))
+    q = q * (1 + self.lambda_q.view(1, 1, self.n_head, 1))
+    ```
+
+    ## WHAT TO AVOID
+
+    - DO NOT add complex normalization layers (hurts throughput)
+    - DO NOT add excessive learnable parameters without clear benefit
+    - DO NOT change the optimizer setup drastically
+    - DO NOT break the forward(x, targets=y) interface
+    - DO NOT add unnecessary comments or docstrings
+    - DO NOT refactor code that doesn't need changing
+    - DO NOT implement full MoE (too complex for nanochat)
+    - DO NOT add auxiliary heads that significantly slow down training
+
+    ## STYLE GUIDE (KARPATHY STYLE)
+
+    GOOD:
+    ```python
+    def forward(self, x):
+        x = self.c_fc(x)
+        x = F.silu(x)
+        x = self.c_proj(x)
+        return x
+    ```
+
+    BAD:
+    ```python
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Apply the MLP transformation with SiLU activation."""
+        hidden = self.fc_layer(x)
+        activated = torch.nn.functional.silu(hidden)
+        output = self.projection(activated)
+        return output
+    ```
+
+    ## RECOMMENDED APPROACH
+
+    1. Start with proven V3 changes (SwiGLU, embedding scaling, layer-dependent lambda)
+    2. ADD ONE cutting-edge technique from DeepSeek/Qwen/Gemma
+    3. Prioritize changes that improve gradient flow without adding compute
+    4. Test that throughput is maintained (>85% baseline)
+    5. Focus on val_loss improvement (generalization)
+
+    ## MODEL REQUIREMENTS
+
+    - Must have GPT and GPTConfig classes
+    - Must work with forward(idx, targets=None, kv_cache=None)
+    - Must maintain pad_vocab_size_to parameter
+    - Must handle Flash Attention 3 interface (or fallback gracefully)
+
+  num_top_programs: 3
+  num_diverse_programs: 2
+  include_artifacts: true
+  max_artifact_bytes: 35000
+
+# Database configuration
+database:
+  in_memory: true
+  population_size: 120
+  archive_size: 40
+  num_islands: 4
+  migration_interval: 8
+  migration_rate: 0.15
+  elite_selection_ratio: 0.25
+  exploration_ratio: 0.40
+  exploitation_ratio: 0.35
+  feature_dimensions:
+    - "complexity"
+    - "diversity"
+  feature_bins: 8
+
+# Evaluator configuration
+evaluator:
+  timeout: 450
+  max_retries: 2
+  cascade_evaluation: false
+  parallel_evaluations: 2
+  use_llm_feedback: false
+
+# Spec extraction configuration (optional)
+spec_extraction:
+  enabled: false
+  output_dir: "specs/"
+  use_llm: true
+  model: "claude-sonnet-4-20250514"
+  include_in_prompt: true

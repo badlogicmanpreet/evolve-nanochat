@@ -1,0 +1,111 @@
+metadata:
+  name: gpt
+  version: 1.0.0
+  source_file: gpt.py
+  language: python
+  framework: pytorch
+behavior:
+  classes:
+  - name: GPTConfig
+    description: Class GPTConfig
+    must_exist: true
+  - name: CausalSelfAttention
+    description: Class CausalSelfAttention
+    must_exist: true
+  - name: MLP
+    description: Class MLP
+    must_exist: true
+  - name: Block
+    description: Class Block
+    must_exist: true
+  - name: GPT
+    description: Class GPT
+    must_exist: true
+  interfaces:
+  - name: __init__
+    class: CausalSelfAttention
+    signature: def __init__(self, config, layer_idx)
+    must_preserve: true
+  - name: forward
+    class: CausalSelfAttention
+    signature: def forward(self, x, cos_sin, window_size, kv_cache)
+    must_preserve: true
+  - name: __init__
+    class: MLP
+    signature: def __init__(self, config)
+    must_preserve: true
+  - name: forward
+    class: MLP
+    signature: def forward(self, x)
+    must_preserve: true
+  - name: __init__
+    class: Block
+    signature: def __init__(self, config, layer_idx)
+    must_preserve: true
+  - name: forward
+    class: Block
+    signature: def forward(self, x, cos_sin, window_size, kv_cache)
+    must_preserve: true
+  - name: __init__
+    class: GPT
+    signature: def __init__(self, config, pad_vocab_size_to)
+    must_preserve: true
+  - name: init_weights
+    class: GPT
+    signature: def init_weights(self)
+    must_preserve: false
+  - name: _precompute_rotary_embeddings
+    class: GPT
+    signature: def _precompute_rotary_embeddings(self, seq_len, head_dim, base, device)
+    must_preserve: false
+  - name: _compute_window_sizes
+    class: GPT
+    signature: def _compute_window_sizes(self, config)
+    must_preserve: false
+  - name: get_device
+    class: GPT
+    signature: def get_device(self)
+    must_preserve: false
+  - name: estimate_flops
+    class: GPT
+    signature: def estimate_flops(self)
+    must_preserve: false
+  - name: num_scaling_params
+    class: GPT
+    signature: def num_scaling_params(self)
+    must_preserve: false
+  - name: setup_optimizers
+    class: GPT
+    signature: def setup_optimizers(self, unembedding_lr, embedding_lr, matrix_lr,
+      weight_decay, adam_betas, scalar_lr)
+    must_preserve: false
+  - name: forward
+    class: GPT
+    signature: def forward(self, idx, targets, kv_cache, loss_reduction)
+    must_preserve: true
+  - name: generate
+    class: GPT
+    signature: def generate(self, tokens, max_tokens, temperature, top_k, seed)
+    must_preserve: false
+  invariants:
+  - id: INV-001
+    description: Model must inherit from nn.Module
+    severity: critical
+  - id: INV-002
+    description: forward() method must be implemented
+    severity: critical
+  constraints: []
+architecture:
+  patterns: []
+  existing_techniques: []
+  anti_patterns: []
+evolution:
+  modifiable: []
+  protected: []
+  optimization_targets:
+  - metric: loss
+    direction: minimize
+validation:
+  tests: []
+  acceptance_criteria: []
+  performance: {}

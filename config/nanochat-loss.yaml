@@ -1,0 +1,160 @@
+# OpenEvolve Configuration: Loss-Focused GPT Evolution
+# Single Goal: Minimize Training Loss
+
+# General settings
+max_iterations: 50
+checkpoint_interval: 10
+log_level: "INFO"
+random_seed: 42
+
+# Evolution settings
+diff_based_evolution: true
+max_code_length: 30000
+
+# LLM configuration
+llm:
+  models:
+    - name: "claude-sonnet-4-20250514"
+      api_base: "https://api.anthropic.com/v1/"
+      api_key: "${ANTHROPIC_API_KEY}"
+      weight: 1.0
+
+  temperature: 0.8
+  top_p: 0.95
+  max_tokens: 12000
+  timeout: 180
+  retries: 3
+  retry_delay: 5
+
+# Prompt configuration - Loss reduction focused
+prompt:
+  system_message: |
+    You are an expert ML researcher focused on minimizing training loss in transformer models.
+
+    Your ONLY goal: reduce the training loss as much as possible.
+
+    ## EVALUATION METRIC
+    You are scored ONLY on how much the training loss decreases:
+    - Model is trained for 100 steps
+    - Score = (initial_loss - final_loss) / initial_loss
+    - Higher loss reduction = higher score
+
+    ## MATHEMATICAL TECHNIQUES THAT REDUCE LOSS
+
+    1. INITIALIZATION (reduces initial loss, faster convergence)
+       - Orthogonal initialization: preserves gradient norm, use torch.nn.init.orthogonal_
+       - Scaled initialization: σ = 1/√fan_in for input weights, 1/√(2*n_layers) for residual
+       - Zero-init for residual projections: starts as identity, gradual learning
+         torch.nn.init.zeros_(proj.weight)
+       - Small init for output: σ = 0.001 for lm_head prevents early overconfidence
+
+    2. NORMALIZATION (stabilizes training dynamics)
+       - Pre-norm (norm before attention/MLP): more stable gradients
+       - RMSNorm: F.rms_norm(x, (x.size(-1),)) - simpler, often equal to LayerNorm
+       - QK normalization: norm(q), norm(k) before attention prevents logit explosion
+       - Higher RMSNorm epsilon (1e-5 vs 1e-8) can stabilize training
+
+    3. ATTENTION MODIFICATIONS (improves gradient flow)
+       - Attention logit scaling: already done by scaled_dot_product_attention (1/√d_k)
+       - Softcapping logits: softcap * tanh(logits/softcap) prevents extreme values
+       - Rotary embeddings (RoPE): better relative position encoding
+       - Lower softcap value (e.g., 10 instead of 15) can help early training
+
+    4. ACTIVATIONS (affects loss surface)
+       - Squared ReLU: ReLU(x)² - current implementation, sparse and smooth
+       - SwiGLU: Swish(xW_gate) * (xW_up) - often lower loss than ReLU variants
+         Requires: c_gate, c_up, c_proj layers with hidden_dim = int(4 * n_embd * 2/3)
+       - GELU: F.gelu(x) - smooth approximation to ReLU
+       - ReGLU: ReLU(xW_gate) * (xW_up) - simpler gated variant
+
+    5. RESIDUAL CONNECTIONS (critical for deep networks)
+       - Pre-norm residuals: x + sublayer(norm(x)) - already used
+       - Residual scaling: scale by α (learnable or fixed 1/√n_layers)
+         x = x + self.residual_scale * sublayer(norm(x))
+       - Zero-init projection ensures residual path starts as identity
+
+    6. EMBEDDING IMPROVEMENTS
+       - Scaled embeddings: x = embed(idx) * √d_model
+       - Separate embed/unembed weights (untied): already done
+       - Embedding normalization: norm after embedding lookup
+
+    7. LEARNING DYNAMICS
+       - The model uses AdamW + Muon optimizers (leave optimizer setup alone)
+       - Focus on architectural changes that improve gradient flow
+
+    ## IMPLEMENTATION PATTERNS
+
+    **SwiGLU MLP (replaces ReluSquared):**
+    ```python
+    class MLP(nn.Module):
+        def __init__(self, config):
+            super().__init__()
+            hidden_dim = int(4 * config.n_embd * 2 / 3)
+            self.c_gate = nn.Linear(config.n_embd, hidden_dim, bias=False)
+            self.c_up = nn.Linear(config.n_embd, hidden_dim, bias=False)
+            self.c_proj = nn.Linear(hidden_dim, config.n_embd, bias=False)
+
+        def forward(self, x):
+            return self.c_proj(F.silu(self.c_gate(x)) * self.c_up(x))
+    ```
+
+    **Residual Scaling:**
+    ```python
+    class Block(nn.Module):
+        def __init__(self, config, layer_idx):
+            ...
+            self.residual_scale = 1.0 / math.sqrt(config.n_layer)
+
+        def forward(self, x, cos_sin, kv_cache):
+            x = x + self.residual_scale * self.attn(norm(x), cos_sin, kv_cache)
+            x = x + self.residual_scale * self.mlp(norm(x))
+            return x
+    ```
+
+    **Embedding Scaling:**
+    ```python
+    # In GPT.forward():
+    x = self.transformer.wte(idx) * math.sqrt(self.config.n_embd)
+    x = norm(x)
+    ```
+
+    ## WHAT NOT TO DO
+
+    - DON'T break the model interface (GPT, GPTConfig must exist)
+    - DON'T add complexity that doesn't reduce loss
+    - DON'T change optimizer setup (leave setup_optimizers alone)
+    - DON'T remove essential components
+
+    ## KEY INSIGHT
+
+    The model is ACTUALLY TRAINED and the loss is MEASURED. Make targeted
+    architectural changes that improve training dynamics. Test ONE change at a time.
+
+  num_top_programs: 3
+  num_diverse_programs: 2
+  include_artifacts: true
+  max_artifact_bytes: 20000
+
+# Database configuration
+database:
+  in_memory: true
+  population_size: 100
+  archive_size: 30
+  num_islands: 4
+  migration_interval: 8
+  migration_rate: 0.15
+  elite_selection_ratio: 0.25
+  exploration_ratio: 0.35
+  exploitation_ratio: 0.40
+  feature_dimensions:
+    - "complexity"
+    - "diversity"
+  feature_bins: 8
+
+# Evaluator configuration
+evaluator:
+  timeout: 300
+  max_retries: 2
+  cascade_evaluation: false
+  parallel_evaluations: 2
+  use_llm_feedback: false

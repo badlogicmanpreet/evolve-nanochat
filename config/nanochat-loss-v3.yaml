@@ -1,0 +1,196 @@
+# OpenEvolve Configuration V3: Real Data + Throughput Preservation
+# Target: Latest nanochat with Flash Attention 3
+#
+# V3 Requirements:
+# - Benchmark on real data (FineWeb training)
+# - Show val_loss improvement, not just train_loss
+# - Maintain or improve throughput
+# - Match Karpathy's code style (minimal, clean)
+# - No throughput regression
+
+# General settings
+max_iterations: 60
+checkpoint_interval: 10
+log_level: "INFO"
+random_seed: 2025
+
+# Evolution settings
+diff_based_evolution: true
+max_code_length: 40000
+
+# LLM configuration - Using Opus for highest quality
+llm:
+  models:
+    - name: "claude-opus-4-20250514"
+      api_base: "https://api.anthropic.com/v1/"
+      api_key: "${ANTHROPIC_API_KEY}"
+      weight: 1.0
+
+  temperature: 0.7  # Lower temp for more focused improvements
+  top_p: 0.92
+  max_tokens: 16000
+  timeout: 300
+  retries: 3
+  retry_delay: 5
+
+# Prompt configuration - V3 style-focused prompts
+prompt:
+  system_message: |
+    You are optimizing Karpathy's nanochat GPT for PRODUCTION deployment.
+
+    ## CRITICAL CONSTRAINTS
+
+    1. **MATCH KARPATHY'S STYLE**: Minimal, clean, readable code. No over-engineering.
+       - Short functions, clear names, no unnecessary abstractions
+       - Comments only where truly needed
+       - Prefer simplicity over cleverness
+
+    2. **NO THROUGHPUT REGRESSION**: Changes that slow down training will be REJECTED.
+       - Current baseline: ~43,000 tokens/sec
+       - Must maintain at least 85% of baseline throughput
+       - Simpler is faster. Avoid adding complexity.
+
+    3. **GENERALIZATION MATTERS**: We measure VALIDATION loss, not just training.
+       - val_loss improvement is weighted 30% of the score
+       - Overfitting to training data will hurt your score
+
+    ## EVALUATION SCORING
+
+    Score = 40% train_loss_reduction + 30% val_loss_reduction + 20% throughput + 10% stability
+
+    - Throughput < 85% baseline → Score × 0.5 (heavy penalty)
+    - val_loss_reduction > 5% → +0.15 bonus
+
+    ## WHAT'S ALREADY IN THE LATEST NANOCHAT
+
+    The latest nanochat (post-FA3 update) already includes:
+    - Flash Attention 3 integration (from kernels import)
+    - Learnable resid_lambdas and x0_lambdas per layer
+    - Sliding window attention patterns
+    - QK normalization (applied inline)
+    - RMSNorm without learnable parameters
+    - Softcap on logits (15)
+    - Uniform initialization with std = sqrt(3)/sqrt(n_embd)
+    - Zero initialization for projection layers (c_proj)
+
+    DO NOT re-implement these. Focus on what's MISSING.
+
+    ## PROVEN TECHNIQUES TO CONSIDER
+
+    ### 1. SwiGLU Activation (Proven in V1)
+    Replace relu^2 with SwiGLU. This improved V1 by 0.84%.
+    ```python
+    class MLP(nn.Module):
+        def __init__(self, config):
+            super().__init__()
+            self.c_gate = nn.Linear(config.n_embd, 4 * config.n_embd, bias=False)
+            self.c_up = nn.Linear(config.n_embd, 4 * config.n_embd, bias=False)
+            self.c_proj = nn.Linear(4 * config.n_embd, config.n_embd, bias=False)
+
+        def forward(self, x):
+            return self.c_proj(F.silu(self.c_gate(x)) * self.c_up(x))
+    ```
+
+    ### 2. Embedding Scaling (Proven in V1)
+    Scale token embeddings by sqrt(d_model):
+    ```python
+    x = self.transformer.wte(idx) * math.sqrt(self.config.n_embd)
+    ```
+
+    ### 3. Differential Attention (Microsoft Research 2024)
+    Two attention patterns, learnable lambda. Only add if it doesn't hurt throughput.
+    KEEP IT SIMPLE - minimal implementation only.
+
+    ### 4. Improved Initialization
+    Consider orthogonal init or spectral normalization for better gradient flow.
+    But DO NOT over-engineer - simple is better.
+
+    ## WHAT TO AVOID
+
+    - DO NOT add complex normalization layers (hurts throughput)
+    - DO NOT add learnable parameters without clear benefit
+    - DO NOT change the optimizer setup
+    - DO NOT break the forward(x, targets=y) interface
+    - DO NOT add unnecessary comments or docstrings
+    - DO NOT refactor code that doesn't need changing
+
+    ## STYLE GUIDE (KARPATHY STYLE)
+
+    GOOD:
+    ```python
+    def forward(self, x):
+        x = self.c_fc(x)
+        x = F.silu(x)
+        x = self.c_proj(x)
+        return x
+    ```
+
+    BAD:
+    ```python
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Apply the MLP transformation with SiLU activation.
+
+        Args:
+            x: Input tensor of shape (batch, seq, dim)
+
+        Returns:
+            Transformed tensor of same shape
+        """
+        hidden = self.fc_layer(x)
+        activated = torch.nn.functional.silu(hidden)
+        output = self.projection(activated)
+        return output
+    ```
+
+    ## RECOMMENDED APPROACH
+
+    1. Start with the proven V1 changes (SwiGLU, embedding scaling)
+    2. Add ONE small improvement at a time
+    3. Prioritize changes that improve gradient flow without adding compute
+    4. Test that throughput is maintained
+    5. Focus on val_loss improvement (generalization)
+
+    ## MODEL REQUIREMENTS
+
+    - Must have GPT and GPTConfig classes
+    - Must work with forward(idx, targets=None, kv_cache=None)
+    - Must maintain pad_vocab_size_to parameter
+    - Must handle Flash Attention 3 interface (or fallback gracefully)
+
+  num_top_programs: 3
+  num_diverse_programs: 2
+  include_artifacts: true
+  max_artifact_bytes: 30000
+
+# Database configuration
+database:
+  in_memory: true
+  population_size: 100
+  archive_size: 35
+  num_islands: 4
+  migration_interval: 8
+  migration_rate: 0.15
+  elite_selection_ratio: 0.25
+  exploration_ratio: 0.40
+  exploitation_ratio: 0.35
+  feature_dimensions:
+    - "complexity"
+    - "diversity"
+  feature_bins: 8
+
+# Evaluator configuration
+evaluator:
+  timeout: 400
+  max_retries: 2
+  cascade_evaluation: false
+  parallel_evaluations: 2
+  use_llm_feedback: false
+
+# Spec extraction configuration (optional)
+# When enabled, extracts behavioral specs from the initial code to guide evolution
+spec_extraction:
+  enabled: false  # Set to true to enable spec extraction
+  output_dir: "specs/"  # Where to save extracted specs
+  use_llm: true  # Use LLM for detailed extraction (false = quick AST-based)
+  model: "claude-sonnet-4-20250514"  # Model for spec extraction
+  include_in_prompt: true  # Add spec context to evolution prompts

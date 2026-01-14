@@ -1,0 +1,53 @@
+{
+  "config": {
+    "steps": 3000,
+    "batch_size": 16,
+    "seq_len": 128
+  },
+  "original": {
+    "params": 851968,
+    "initial_loss": 5.54505729675293,
+    "final_loss": 5.393569579124451,
+    "loss_reduction_pct": 2.7319414303831784,
+    "throughput": 44409.234619077746,
+    "total_time": 138.52435207366943
+  },
+  "evolved": {
+    "params": 982616,
+    "initial_loss": 5.545238971710205,
+    "final_loss": 4.513205556869507,
+    "loss_reduction_pct": 18.611162117733024,
+    "throughput": 23924.04445923867,
+    "total_time": 257.0418770313263
+  },
+  "phase_analysis": {
+    "early": {
+      "steps": "0-750",
+      "original_avg_loss": 5.5358228243946845,
+      "evolved_avg_loss": 5.509312100819812,
+      "improvement": 0.47889400394189385,
+      "evolved_better_pct": 99.73333333333333
+    },
+    "mid_early": {
+      "steps": "750-1500",
+      "original_avg_loss": 5.4895248600514694,
+      "evolved_avg_loss": 5.158473920949293,
+      "improvement": 6.03059367690108,
+      "evolved_better_pct": 100.0
+    },
+    "mid_late": {
+      "steps": "1500-2250",
+      "original_avg_loss": 5.41591832719167,
+      "evolved_avg_loss": 4.730625101165772,
+      "improvement": 12.653315368240515,
+      "evolved_better_pct": 100.0
+    },
+    "late": {
+      "steps": "2250-3000",
+      "original_avg_loss": 5.392307553316753,
+      "evolved_avg_loss": 4.540110964202881,
+      "improvement": 15.803931446560282,
+      "evolved_better_pct": 100.0
+    }
+  }
+}
